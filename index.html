@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W2P · From World Dynamics to Task Progress</title>
+<meta name="description" content="W2P tracks task progress to help embodied agents decide when to stop and which action to take next. Explore the paper, trajectories, method and benchmark results.">
+<style>
+:root {
+  --ink: #141414;
+  --rule: #d8d6d2;
+  --accent: #865347;
+  --paper: #faf9f7;
+  --serif: "Times New Roman", Times, serif;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 5rem; }
+body { margin: 0; color: var(--ink); font: 1.125rem/1.58 var(--serif); }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.wrap { width: min(90%, 1140px); margin-inline: auto; }
+.top { position: sticky; top: 0; z-index: 2; background: white; border-bottom: 1px solid var(--rule); }
+.bar, .links, .brand, .actions, .cap, footer .wrap { display: flex; align-items: center; }
+.bar, .cap, footer .wrap { justify-content: space-between; }
+.bar { min-height: 62px; gap: 1rem; }
+.brand { gap: .6rem; font-size: 1.65rem; font-weight: bold; }
+.brand, .links a, .actions a { text-decoration: none; }
+.mark { display: flex; align-items: end; gap: 3px; }
+.mark i { width: 4px; height: 10px; background: var(--accent); }
+.mark i:nth-child(2) { height: 16px; }
+.mark i:last-child { height: 22px; }
+.links { gap: 1.65rem; }
+.links a:hover, summary:hover { text-decoration: underline; text-underline-offset: .2em; }
+.hero { background: var(--paper); border-bottom: 1px solid var(--rule); }
+.hero-grid { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: clamp(2rem, 5vw, 5rem); padding-block: clamp(3rem, 6vw, 5.5rem); }
+.meta, .tag, .cap { font-size: .92rem; }
+.meta { margin: 0 0 1.4rem; }
+.hero h1 { margin: 0; font-size: clamp(2.8rem, 4.8vw, 4.5rem); line-height: 1.02; font-weight: 600; letter-spacing: -.035em; }
+.hero h1 span { display: block; }
+.hero h1 small { display: block; margin-top: .95rem; font-size: clamp(1.35rem, 2.15vw, 1.9rem); line-height: 1.17; font-weight: normal; letter-spacing: -.012em; }
+.authors { margin: 1.55rem 0 .45rem; line-height: 1.5; }
+.authors span, .aff span { display: inline-block; }
+sup { font-size: .7em; }
+.aff { margin: 0; font-size: .97rem; }
+.actions { flex-wrap: wrap; gap: .7rem; margin-top: 1.55rem; }
+.actions a, .actions .coming-soon { padding: .48rem 1.1rem; background: white; border: 1px solid #aaa6a0; border-radius: 3px; }
+.actions .coming-soon { background: var(--paper); border-style: dashed; }
+.actions a:first-child { border-color: var(--ink); font-weight: bold; }
+.actions a:hover { background: #edeae5; }
+figure { margin: 0; }
+.hero-card, .plate { border: 1px solid var(--rule); background: white; border-radius: 4px; }
+.hero-card { overflow: hidden; box-shadow: 0 8px 24px #241d1510; }
+.cap { padding: .55rem 1rem; border-bottom: 1px solid var(--rule); font-variant: small-caps; letter-spacing: .045em; }
+.hero-card img { display: block; width: 100%; height: clamp(260px, 27vw, 360px); object-fit: contain; padding: .8rem; }
+.hero-card figcaption { margin: 0; padding: .75rem 1rem; border-top: 1px solid var(--rule); font-style: italic; text-align: center; }
+section { padding-block: clamp(2.75rem, 5vw, 4.75rem); border-bottom: 1px solid var(--rule); }
+.tint { background: var(--paper); }
+.tag { display: flex; align-items: center; gap: .65rem; margin-bottom: .55rem; text-transform: uppercase; letter-spacing: .1em; }
+.tag::before { content: ""; width: 1.8rem; height: 2px; background: var(--accent); }
+h2, h3 { line-height: 1.14; text-wrap: balance; }
+h2 { margin: 0 0 1rem; font-size: clamp(2.1rem, 3.8vw, 3.1rem); letter-spacing: -.025em; }
+h3 { margin: 0 0 .8rem; font-size: 1.48rem; }
+.lead { max-width: 71ch; margin: 0 0 1.8rem; font-size: 1.22rem; }
+.pair, .result-grid, .case-grid, .method-points { display: grid; align-items: start; gap: clamp(1.5rem, 3vw, 2.75rem); }
+.pair { grid-template-columns: 1fr 1fr; }
+.plate { display: block; padding: clamp(.65rem, 1.4vw, 1rem); }
+.plate:hover { border-color: var(--accent); }
+.plate img { display: block; width: 100%; height: auto; }
+figcaption { margin-top: .65rem; font-size: 1rem; line-height: 1.45; }
+.method-points { grid-template-columns: repeat(3, 1fr); margin-top: 2.1rem; }
+.method-points article { padding-top: 1rem; border-top: 1px solid var(--accent); }
+.method-points p { margin: 0; }
+.result-grid { grid-template-columns: 1.1fr 1fr; }
+.results-table { min-width: 0; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; border-block: 2px solid var(--ink); font-variant-numeric: tabular-nums; }
+th, td { padding: .55rem .48rem; text-align: right; }
+th:first-child { text-align: left; }
+thead { border-bottom: 1px solid var(--ink); }
+thead th { line-height: 1.25; }
+tbody .focus-row { border-top: 1px solid var(--rule); background: #f3f1ee; font-weight: bold; }
+caption { padding-bottom: .65rem; text-align: left; font-size: 1.25rem; font-weight: bold; }
+.subsection { margin-top: 2.3rem; }
+.case-grid { grid-template-columns: .8fr 1.2fr; }
+details { padding: .95rem 0; border-top: 1px solid var(--rule); }
+summary { cursor: pointer; font-size: 1.15rem; font-weight: bold; }
+details figure { max-width: 930px; margin: 1rem auto 0; }
+footer { padding: 1.35rem 0; font-size: 1rem; }
+.skip { position: fixed; top: -5rem; left: 1rem; z-index: 4; padding: .5rem; background: white; }
+.skip:focus { top: .5rem; }
+
+
+.source-label { display: block; font-size: .9rem; font-weight: normal; font-variant: small-caps; letter-spacing: .035em; }
+.result-nav { display: flex; flex-wrap: wrap; gap: .45rem 1.45rem; margin: 1.4rem 0 2rem; padding: .75rem 0; border-block: 1px solid var(--rule); }
+#results article + article { margin-top: 3rem; border-top: 1px solid var(--rule); padding-top: 2rem; }
+#results article > h3 { font-size: 1.8rem; }
+#results .results-table { margin-block: 1.4rem .65rem; }
+#results .table-note { max-width: 82ch; margin: .6rem 0 1.6rem; font-size: 1.02rem; }
+#results td { white-space: nowrap; }
+#results th[scope="colgroup"] { text-align: center; border-bottom: 1px solid var(--rule); }
+#transfer th[scope="row"], #multi-task th[scope="row"] { white-space: nowrap; }
+#transfer table { min-width: 54rem; }
+.outcomes { max-width: 820px; margin: 2rem auto 0; }
+
+@media (max-width: 820px) {
+  .hero-grid { grid-template-columns: 1.12fr .88fr; gap: 1.5rem; }
+  .result-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 670px) {
+  .wrap { width: 91%; }
+  .bar { min-height: 55px; }
+  .links { gap: .85rem; font-size: 1rem; }
+  .hero-grid, .pair, .case-grid, .method-points { grid-template-columns: 1fr; }
+  .hero-grid { padding-block: 2.4rem; }
+  .hero-card { width: min(100%, 440px); justify-self: center; }
+  .hero-card img { height: 285px; }
+  td, th { padding: .45rem .25rem; }
+  table { font-size: 1rem; }
+}
+</style></head><body id="top">
+<a class="skip" href="#main">Skip to content</a><header class="top"><nav class="wrap bar" aria-label="Main navigation"><a href="#top" class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>W2P</a><div class="links"><a href="#method">Method</a><a href="#results">Results</a><a href="#examples">Examples</a></div></nav></header>
+<main id="main"><div class="hero"><div class="wrap hero-grid"><div><p class="meta">arXiv:2612.03548 &nbsp; / &nbsp; December 2026</p>
+<h1>From World Dynamics <span>to Task Progress</span><small>Task-State World Models for Embodied Decision-Making</small></h1>
+<p class="authors"><span>Peng-zhe Mao<sup>1</sup></span>, <span>Yu-Wei Zhan<sup>2</sup></span>, <span>Qihe Pan<sup>2</sup></span>, <span>Xiao-Qian Liu<sup>1</sup></span>, <span>Zhen-Duo Chen<sup>1</sup></span>, <span>Xin Luo<sup>1</sup></span>, <span>Wenzheng Chen<sup>3</sup></span>, <span>Xin-Shun Xu<sup>1</sup></span></p><p class="aff"><span><sup>1</sup> Shandong University</span> · <span><sup>2</sup> Zhejiang University of Technology</span> · <span><sup>3</sup> Peking University</span></p>
+<div class="actions"><a href="W2P_arxiv.pdf">Read paper(PDF)</a><a href="https://arxiv.org/abs/2612.03548">arXiv abstract</a><span class="coming-soon">Code(Coming soon)</span></div></div>
+<figure class="hero-card"><div class="cap"><span>Navigation trajectory</span><span>R2R</span></div><img src="w2p-assets/navigation.webp" alt="Top-down room view showing W2P following a route from the starting point to the long dining table and stopping there."><figcaption>“...stop once you reach the long table with chairs.”</figcaption></figure></div></div>
+<section id="motivation"><div class="wrap"><span class="tag">Motivation</span><h2>When should an agent stop?</h2><p class="lead">An agent can reach the right room and still fail by taking one more step. W2P tracks which parts of an instruction the agent has fulfilled, then uses that history to decide whether to stop or how to continue.</p><div class="pair"><article><h3>Two ways to miss the goal</h3><figure><a class="plate" href="W2P/sec/figure_1.pdf" aria-label="Open original PDF — Baseline trajectory outcomes and two stopping failures"><img src="w2p-assets/figure_1.webp" loading="lazy" alt="Baseline trajectory outcomes and two stopping failures"></a><figcaption><span class="source-label">Main paper · Figure 1</span>BEEA misses a stopping opportunity beside the curio cabinet. In EB-ALFRED, it turns on the lamp before picking up the required pillow.</figcaption></figure></article><article><h3>Stopping at the armchair</h3><figure><a class="plate" href="w2p-assets/supp-stopping.webp" aria-label="Enlarge figure — Two routes to the armchair beside the curio cabinet"><img src="w2p-assets/supp-stopping.webp" loading="lazy" alt="Two routes to the armchair beside the curio cabinet"></a><figcaption><span class="source-label">Supplement · Figure 1</span>Under the same instruction, BEEA leaves the goal region. W2P stops beside the requested armchair.</figcaption></figure></article></div></div></section>
+<section id="method" class="tint"><div class="wrap"><span class="tag">Method</span><h2>How W2P tracks task progress</h2><p class="lead">The same view can mean different things after different actions. Seeing a pillow, for example, gives the agent different evidence from picking it up. W2P maintains a latent task state across these steps.</p><figure><a class="plate" href="figure_2.pdf" aria-label="Open original PDF — Task-state transitions, decision fusion and the three training stages"><img src="w2p-assets/figure_2.webp" loading="lazy" alt="Task-state transitions, decision fusion and the three training stages"></a><figcaption><span class="source-label">Main paper · Figure 2</span>The instruction is encoded once per episode. At each step, the task state combines the previous state, the executed action and fresh visual evidence.</figcaption></figure><div class="method-points"><article><h3>Track the task state</h3><p>Two queries read the evolving state. One estimates whether the task is complete. The other scores the available continuation actions.</p></article><article><h3>Fuse the evidence</h3><p>The multimodal model receives task-state evidence in its candidate representations. The final decision uses the stop–continue margin for stopping and the gap between the top two candidate scores, measured in probability, for action selection.</p></article><article><h3>Learn when progress is lost</h3><p>Training begins with successful and never-complete trajectories, then emphasizes episodes that reach the goal and leave it. The final stage trains action selection and decision fusion.</p></article></div></div></section>
+<section id="results"><div class="wrap">
+<span class="tag">Results</span><h2>Experimental results</h2>
+<nav class="result-nav" aria-label="Experimental results"><a href="#multi-task">Multi-task evaluation</a><a href="#transfer">Zero-shot transfer</a><a href="#ablations">Ablations and controls</a><a href="#examples">Qualitative examples</a></nav>
+<article id="multi-task"><h3>Navigation and scene question answering</h3>
+<p class="lead">On R2R, W2P raises SPL from 60 to 63 over published BEEA. The share of trajectories that stop successfully rises from 64.54% to 69.09%.</p>
+<div class="results-table" tabindex="0" role="region" aria-label="Multi-task evaluation">
+<table>
+<caption><span class="source-label">Main paper · Table 1</span>Multi-task evaluation</caption>
+<thead><tr><th scope="col">Method</th><th scope="col">Model type</th><th scope="col">Year</th><th scope="col">CVDN GP (m)</th><th scope="col">R2R SPL</th><th scope="col">REVERIE SPL</th><th scope="col">ScanQA EM (%)</th></tr></thead>
+<tbody>
+<tr><th scope="row">HAMT</th><td>Specialized</td><td>2021</td><td>5.13</td><td>61</td><td>30.20</td><td>—</td></tr>
+<tr><th scope="row">DUET</th><td>Specialized</td><td>2022</td><td>—</td><td>60</td><td>33.73</td><td>—</td></tr>
+<tr><th scope="row">VLN-PETL</th><td>Specialized</td><td>2023</td><td>5.69</td><td>60</td><td>27.67</td><td>—</td></tr>
+<tr><th scope="row">Meta-Explore</th><td>Specialized</td><td>2023</td><td>—</td><td>62</td><td>34.03</td><td>—</td></tr>
+<tr><th scope="row">VLN-SIG</th><td>Specialized</td><td>2023</td><td>5.52</td><td>62</td><td>—</td><td>—</td></tr>
+<tr><th scope="row">3D-LLM</th><td>Specialized</td><td>2023</td><td>—</td><td>—</td><td>—</td><td>20.5</td></tr>
+<tr><th scope="row">ENP-DUET</th><td>Specialized</td><td>2024</td><td>—</td><td>60</td><td>33.78</td><td>—</td></tr>
+<tr><th scope="row">DUET-Imagine</th><td>Specialized</td><td>2025</td><td>—</td><td>60.48</td><td>33.76</td><td>—</td></tr>
+<tr><th scope="row">NaviLLM</th><td>Generalist</td><td>2024</td><td>6.16</td><td>59</td><td>35.68</td><td>23.00</td></tr>
+<tr><th scope="row">BEEA</th><td>Generalist</td><td>2025</td><td>6.30</td><td>60</td><td>37.28</td><td>23.14</td></tr>
+<tr class="focus-row"><th scope="row">W2P</th><td>Generalist</td><td>—</td><td>6.59</td><td>63</td><td>37.81</td><td>23.44</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-note">GP measures goal progress in meters. SPL weights navigation success by path length. EM is exact answer match. Scores use unseen validation scenes for navigation and the standard validation split for ScanQA. Dashes indicate unreported entries.</p>
+<figure class="outcomes"><a class="plate" href="figure_7.pdf"><img src="w2p-assets/figure_7.webp" loading="lazy" alt="Stacked bars of successful, reached-but-failed and never-reached trajectories on R2R and REVERIE."></a><figcaption><span class="source-label">Main paper · Figure 3</span>With W2P, reached-but-failed trajectories fall from 11.58% to 7.16% on R2R and from 9.28% to 5.03% on REVERIE. The <a href="#motivation">baseline trajectory distribution</a> shows all three outcomes for BEEA.</figcaption></figure>
+</article>
+<article id="transfer"><h3>Zero-shot transfer</h3><p class="lead">The InternVL2.5-8B variants are evaluated on both target benchmarks without additional fine-tuning. The bottom three rows in each table compare the original backbone, its BEEA variant and its W2P variant.</p>
+<div class="results-table" tabindex="0" role="region" aria-label="EmbodiedBench task success (%)">
+<table>
+<caption><span class="source-label">Main paper · Table 2</span>EmbodiedBench task success (%)</caption>
+<colgroup span="1"></colgroup><colgroup span="3"></colgroup><colgroup span="3"></colgroup><colgroup span="3"></colgroup><colgroup span="3"></colgroup>
+<thead><tr><th scope="col" rowspan="2">Method</th><th scope="colgroup" colspan="3">EB-ALFRED</th><th scope="colgroup" colspan="3">EB-Habitat</th><th scope="colgroup" colspan="3">EB-Navigation</th><th scope="colgroup" colspan="3">EB-Manipulation</th></tr>
+<tr><th scope="col">Base</th><th scope="col">Complex</th><th scope="col">Long</th><th scope="col">Base</th><th scope="col">Complex</th><th scope="col">Long</th><th scope="col">Base</th><th scope="col">Complex</th><th scope="col">Long</th><th scope="col">Base</th><th scope="col">Complex</th><th scope="col">Spatial</th></tr></thead>
+<tbody>
+<tr><th scope="row">GPT-4o</th><td>64</td><td>68</td><td>54</td><td>86</td><td>56</td><td>64</td><td>55.0</td><td>58.3</td><td>55.0</td><td>39.6</td><td>29.2</td><td>25.0</td></tr>
+<tr><th scope="row">Claude-3.5-Sonnet</th><td>72</td><td>76</td><td>52</td><td>96</td><td>78</td><td>58</td><td>66.7</td><td>41.7</td><td>26.7</td><td>37.5</td><td>29.2</td><td>22.9</td></tr>
+<tr><th scope="row">InternVL2.5-8B</th><td>4</td><td>2</td><td>0</td><td>36</td><td>0</td><td>2</td><td>35.0</td><td>21.7</td><td>0.0</td><td>8.3</td><td>6.3</td><td>10.4</td></tr>
+<tr><th scope="row">+ BEEA</th><td>4</td><td>6</td><td>2</td><td>44</td><td>10</td><td>6</td><td>41.6</td><td>31.6</td><td>8.3</td><td>8.3</td><td>8.3</td><td>12.5</td></tr>
+<tr class="focus-row"><th scope="row">+ W2P</th><td>4</td><td>6</td><td>2</td><td>50</td><td>12</td><td>8</td><td>41.6</td><td>26.7</td><td>13.3</td><td>8.3</td><td>8.3</td><td>14.6</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-note">Compared with BEEA, W2P improves on five subsets and ties on six. On EB-Navigation, success rises from 8.3% to 13.3% for Long tasks and falls from 31.6% to 26.7% for Complex tasks.</p>
+<div class="results-table" tabindex="0" role="region" aria-label="VSI-Bench spatial reasoning">
+<table>
+<caption><span class="source-label">Main paper · Table 3</span>VSI-Bench spatial reasoning</caption>
+<colgroup span="1"></colgroup><colgroup span="4"></colgroup><colgroup span="4"></colgroup>
+<thead><tr><th scope="col" rowspan="2">Method</th><th scope="colgroup" colspan="4">Numerical · mean relative accuracy</th><th scope="colgroup" colspan="4">Multiple-choice · accuracy</th></tr>
+<tr><th scope="col">Object count</th><th scope="col">Absolute distance</th><th scope="col">Object size</th><th scope="col">Room size</th><th scope="col">Relative distance</th><th scope="col">Relative direction</th><th scope="col">Route planning</th><th scope="col">Appearance order</th></tr></thead>
+<tbody>
+<tr><th scope="row">Human (tiny split)</th><td>94.3</td><td>47.0</td><td>60.4</td><td>45.9</td><td>94.7</td><td>95.8</td><td>95.8</td><td>100.0</td></tr>
+<tr><th scope="row">GPT-4o</th><td>46.2</td><td>5.3</td><td>43.8</td><td>38.2</td><td>37.0</td><td>41.3</td><td>31.5</td><td>28.5</td></tr>
+<tr><th scope="row">Gemini-1.5 Pro</th><td>56.2</td><td>30.9</td><td>64.1</td><td>43.6</td><td>51.3</td><td>46.3</td><td>36.0</td><td>34.6</td></tr>
+<tr><th scope="row">InternVL2.5-8B</th><td>7.0</td><td>33.4</td><td>42.4</td><td>41.3</td><td>38.0</td><td>39.7</td><td>25.7</td><td>36.0</td></tr>
+<tr><th scope="row">+ BEEA</th><td>7.4</td><td>34.4</td><td>43.0</td><td>43.7</td><td>38.9</td><td>42.0</td><td>27.3</td><td>37.1</td></tr>
+<tr class="focus-row"><th scope="row">+ W2P</th><td>7.6</td><td>33.9</td><td>45.5</td><td>43.7</td><td>42.4</td><td>42.1</td><td>31.4</td><td>36.1</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-note">W2P improves over BEEA in five categories. Route planning rises from 27.3% to 31.4%, room size ties at 43.7, and absolute distance and appearance order decline. The human reference uses the VSI-Bench tiny split.</p>
+</article>
+<article id="ablations"><h3>Ablations and controls</h3>
+<p class="lead">The main benchmark comparison uses the published BEEA scores. The ablation starts from a local reproduction. On REVERIE, these baselines yield SPL values of 37.28 and 34.29, respectively.</p>
+<div class="results-table" tabindex="0" role="region" aria-label="Baseline reproduction">
+<table>
+<caption><span class="source-label">Supplement · Table 2</span>Baseline reproduction</caption>
+<thead><tr><th scope="col">Model</th><th scope="col">Backbone</th><th scope="col">CVDN GP (m)</th><th scope="col">R2R SPL</th><th scope="col">REVERIE SPL</th></tr></thead>
+<tbody>
+<tr><th scope="row">BEEA (published)</th><td>NaviLLM with Vicuna-7B</td><td>6.30</td><td>60</td><td>37.28</td></tr>
+<tr><th scope="row">BEEA (local)</th><td>NaviLLM with Vicuna-7B</td><td>5.82</td><td>59</td><td>34.29</td></tr>
+<tr class="focus-row"><th scope="row">W2P</th><td>NaviLLM with Vicuna-7B</td><td>6.59</td><td>63</td><td>37.81</td></tr>
+</tbody>
+</table>
+</div>
+<div class="results-table" tabindex="0" role="region" aria-label="Cumulative ablation">
+<table>
+<caption><span class="source-label">Main paper · Table 4</span>Cumulative ablation</caption>
+<thead><tr><th scope="col">Configuration</th><th scope="col">CVDN GP (m)</th><th scope="col">R2R SPL</th><th scope="col">REVERIE SPL</th></tr></thead>
+<tbody>
+<tr><th scope="row">Local baseline</th><td>5.82</td><td>59</td><td>34.29</td></tr>
+<tr><th scope="row">+ Task-State World Model</th><td>6.23</td><td>60</td><td>36.05</td></tr>
+<tr><th scope="row">+ Dual-Evidence Decision Fusion</th><td>6.54</td><td>62</td><td>37.21</td></tr>
+<tr class="focus-row"><th scope="row">+ Trajectory-Guided Curriculum Learning</th><td>6.59</td><td>63</td><td>37.81</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-note">Each row adds to the preceding configuration. The final row adds Stage II, so its gain includes both the emphasis on missed stopping opportunities and the additional training budget.</p>
+<div class="results-table" tabindex="0" role="region" aria-label="Strength of action evidence injection">
+<table>
+<caption><span class="source-label">Supplement · Table 3</span>Strength of action evidence injection</caption>
+<thead><tr><th scope="col">Coefficient α</th><th scope="col">CVDN GP (m)</th><th scope="col">R2R SPL</th><th scope="col">REVERIE SPL</th></tr></thead>
+<tbody>
+<tr><th scope="row">0.1</th><td>6.43</td><td>62.64</td><td>37.26</td></tr>
+<tr><th scope="row">0.3</th><td>6.28</td><td>62.82</td><td>37.65</td></tr>
+<tr><th scope="row">0.5</th><td>6.49</td><td>62.73</td><td>37.83</td></tr>
+<tr class="focus-row"><th scope="row">0.7</th><td>6.59</td><td>63.08</td><td>37.81</td></tr>
+<tr><th scope="row">0.9</th><td>6.25</td><td>62.86</td><td>37.54</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-note">Among the five settings, α = 0.7 gives the highest CVDN GP and R2R SPL. REVERIE peaks at α = 0.5 by 0.02 SPL points. The supplement reports R2R SPL to two decimal places here.</p>
+<div class="results-table" tabindex="0" role="region" aria-label="Comparison with a history-based stopping head">
+<table>
+<caption><span class="source-label">Supplement · Table 4</span>Comparison with a history-based stopping head</caption>
+<thead><tr><th scope="col">Model</th><th scope="col">CVDN GP (m)</th><th scope="col">R2R SPL</th><th scope="col">REVERIE SPL</th><th scope="col">ScanQA EM (%)</th></tr></thead>
+<tbody>
+<tr><th scope="row">History-based stopping head</th><td>6.38</td><td>61.11</td><td>36.76</td><td>22.97</td></tr>
+<tr class="focus-row"><th scope="row">Full W2P</th><td>6.59</td><td>63.08</td><td>37.81</td><td>23.44</td></tr>
+<tr><th scope="row">Absolute gain</th><td>+0.21</td><td>+1.97</td><td>+1.05</td><td>+0.47</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-note">Both models use the same per-step completion labels. Full W2P gains 0.21 m on CVDN and 1.97 SPL points on R2R. The ScanQA branch answers from scene views and the question, bypassing navigation decision fusion.</p>
+<details><summary>Training settings for the three stages</summary><div class="results-table" tabindex="0" role="region" aria-label="Training schedule">
+<table>
+<caption><span class="source-label">Supplement · Table 1</span>Training schedule</caption>
+<thead><tr><th scope="col">Setting</th><th scope="col">Stage I</th><th scope="col">Stage II</th><th scope="col">Stage III</th></tr></thead>
+<tbody>
+<tr><th scope="row">Maximum epochs</th><td>15</td><td>10</td><td>10</td></tr>
+<tr><th scope="row">Base learning rate</th><td>3 × 10⁻⁵</td><td>10⁻⁵</td><td>3 × 10⁻⁵</td></tr>
+<tr><th scope="row">Completion query learning rate</th><td>10⁻⁴</td><td>3 × 10⁻⁵</td><td>Frozen</td></tr>
+</tbody>
+</table>
+</div><p class="table-note">Stage I uses early stopping with a patience of three epochs. Stage II runs for ten epochs, sampling missed-opportunity, successful and never-complete trajectories in a 60:20:20 ratio.</p></details>
+</article></div></section>
+<section id="examples" class="tint"><div class="wrap"><span class="tag">Examples</span><h2>W2P in action</h2><div class="case-grid subsection"><article><h3>Navigation and scene questions</h3><figure><a class="plate" href="figure_5.pdf" aria-label="Open original PDF — R2R navigation and ScanQA examples"><img src="w2p-assets/figure_5.webp" loading="lazy" alt="R2R navigation and ScanQA examples"></a><figcaption><span class="source-label">Main paper · Figure 4</span>W2P stops beside the long table in R2R. In ScanQA, it identifies the keyboard as black and counts the two boxes on the stool.</figcaption></figure></article><article><h3>Household planning and manipulation</h3><figure><a class="plate" href="figure_4.pdf" aria-label="Open original PDF — Moving a spray bottle and placing a star in a shape sorter"><img src="w2p-assets/figure_4.webp" loading="lazy" alt="Moving a spray bottle and placing a star in a shape sorter"></a><figcaption><span class="source-label">Main paper · Figure 5</span>In EB-ALFRED, the agent retrieves a spray bottle and places it in a cabinet. In EB-Manipulation, it grasps a green star and releases it into a shape sorter.</figcaption></figure></article></div><div class="subsection"><h3>Supplementary trajectories and video questions</h3><p class="lead">The eight EmbodiedBench trajectories show two successful episodes in each environment. In the four VSI-Bench examples, W2P identifies the table as closest to the TV, gives the appearance order TV → lamp → door → towel, counts two pillows and locates the door to the right of the TV from the specified viewpoint.</p><details><summary>Household tasks in EB-ALFRED and EB-Habitat</summary><figure><a class="plate" href="w2p-assets/supp-household.webp" aria-label="Enlarge figure — Household planning trajectories"><img src="w2p-assets/supp-household.webp" loading="lazy" alt="Household planning trajectories"></a><figcaption><span class="source-label">Supplement · Figure 2a–b</span>Following object and location constraints in EB-ALFRED and EB-Habitat, including holding the remote while turning on the lamp.</figcaption></figure></details><details><summary>Navigation and manipulation in EmbodiedBench</summary><figure><a class="plate" href="w2p-assets/supp-navigation-manipulation.webp" aria-label="Enlarge figure — Navigation and manipulation trajectories"><img src="w2p-assets/supp-navigation-manipulation.webp" loading="lazy" alt="Navigation and manipulation trajectories"></a><figcaption><span class="source-label">Supplement · Figure 2c–d</span>Approaching an alarm clock or lettuce in EB-Navigation, and moving objects into their requested containers in EB-Manipulation.</figcaption></figure></details><details><summary>Spatial reasoning from video in VSI-Bench</summary><figure><a class="plate" href="w2p-assets/supp-spatial.webp" aria-label="Enlarge figure — Video frames and answers from VSI-Bench"><img src="w2p-assets/supp-spatial.webp" loading="lazy" alt="Video frames and answers from VSI-Bench"></a><figcaption><span class="source-label">Supplement · Figure 3</span>Four spatial reasoning examples cover relative distance, appearance order, object counting and relative direction.</figcaption></figure></details></div></div></section>
+</main><footer><div class="wrap"><span>W2P · December 2026</span><a href="#top">Back to top</a></div></footer></body></html>
