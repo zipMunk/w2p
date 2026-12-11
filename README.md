@@ -10,7 +10,9 @@ An agent can walk past the chair it was asked to find even after reaching it. W2
 
 W2P encodes the instruction once per episode. After each action, it updates a latent task state using the previous state, the executed action, and the new visual observation. Two queries read that state. One estimates completion and the other scores possible next actions. Training includes trajectories that reach the goal and then leave it, giving the model examples of a missed stopping opportunity.
 
-[![Task-state update, stop and action decisions, and the three training stages](w2p-assets/figure_2.webp)](figure_2.pdf)
+![Task-state update, stop and action decisions, and the three training stages](https://zipmunk.github.io/w2p/w2p-assets/method-overview.png)
+
+[View the method on the project page](https://zipmunk.github.io/w2p/#method) · [Open the original figure (PDF)](figure_2.pdf)
 
 ## Selected results
 
